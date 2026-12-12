@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>插入图片 / 看图</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;display:flex;flex-direction:column;background:#101216;color:#e8ecf1;font-family:"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden}
+  header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#191d23;border-bottom:1px solid #2b3038}
+  h1{font-size:14px;margin:0 8px 0 0;font-weight:600}
+  button{font-family:inherit;font-size:12px;color:#e8ecf1;background:#242932;border:1px solid #363d47;border-radius:8px;padding:6px 10px;height:32px;cursor:pointer}
+  button:hover{background:#2e3540}button.primary{background:#3a7d60;border-color:#4d9c77}button:disabled{opacity:.45;cursor:default}
+  .spacer{flex:1}
+  main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0d0f13;overflow:hidden}
+  canvas{max-width:100%;max-height:100%;display:none}
+  #empty{color:#8b95a2;font-size:14px;text-align:center;line-height:2}
+  footer{padding:6px 14px;color:#8b95a2;font-size:11px;background:#15181d;border-top:1px solid #2b3038}
+</style>
+</head>
+<body>
+<header>
+  <h1>插入图片</h1>
+  <button id="open">打开图片</button>
+  <div class="spacer"></div>
+  <button id="fit">适应窗口</button>
+  <button id="save" class="primary" disabled>导出 PNG</button>
+</header>
+<main><div id="empty">还没有打开图片<br>点击「打开图片」选择 PNG / JPG / GIF / WebP / BMP</div><canvas id="cv"></canvas></main>
+<footer>此工具独立看图并导出 PNG，不会插入其他页面。</footer>
+<input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden>
+<script>
+(function(){
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),file=document.getElementById('file');
+  let img=null,zoom=1;
+  function render(){
+    if(!img)return;
+    const main=cv.parentElement.getBoundingClientRect();
+    const w=Math.max(1,Math.floor(img.naturalWidth*zoom)),h=Math.max(1,Math.floor(img.naturalHeight*zoom));
+    const scale=Math.min(1,main.width/w,main.height/h);
+    cv.width=Math.max(1,Math.floor(w*scale*(window.devicePixelRatio||1)));
+    cv.height=Math.max(1,Math.floor(h*scale*(window.devicePixelRatio||1)));
+    ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(img,0,0,cv.width,cv.height);
+    cv.style.width=(w*scale)+'px';cv.style.height=(h*scale)+'px';
+  }
+  file.onchange=()=>{
+    const f=file.files&&file.files[0];if(!f)return;
+    const url=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>{img=im;zoom=1;cv.style.display='block';document.getElementById('empty').style.display='none';document.getElementById('save').disabled=false;render();URL.revokeObjectURL(url);};
+    im.onerror=()=>{if(window.app3)app3.notify('图片加载失败');URL.revokeObjectURL(url);};
+    im.src=url;
+  };
+  document.getElementById('open').onclick=()=>file.click();
+  document.getElementById('fit').onclick=()=>{zoom=1;render();};
+  document.getElementById('save').onclick=()=>{
+    if(!img)return;
+    if(window.app3&&app3.savePng)app3.savePng(cv.toDataURL('image/png'),'图片.png');
+    else if(window.chrome&&chrome.webview)chrome.webview.postMessage({type:'savePng',data:cv.toDataURL('image/png'),name:'图片.png'});
+  };
+  window.addEventListener('resize',render);
+})();
+</script>
+</body>
+</html>

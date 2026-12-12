@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>形状</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;display:flex;flex-direction:column;background:#101216;color:#e8ecf1;font-family:"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden}
+  header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#191d23;border-bottom:1px solid #2b3038;flex-wrap:wrap}
+  h1{font-size:14px;margin:0 10px 0 0;font-weight:600}
+  button,select,input{font-family:inherit;font-size:12px;color:#e8ecf1;background:#242932;border:1px solid #363d47;border-radius:8px;padding:6px 10px;height:32px}
+  button{cursor:pointer}button:hover{background:#2e3540}button.primary{background:#3a7d60;border-color:#4d9c77}
+  .spacer{flex:1}
+  main{flex:1;min-height:0;position:relative;background:#0d0f13}
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  footer{padding:6px 14px;color:#8b95a2;font-size:11px;background:#15181d;border-top:1px solid #2b3038}
+</style>
+</head>
+<body>
+<header>
+  <h1>形状</h1>
+  <select id="shape"><option value="line">直线</option><option value="rect">矩形</option><option value="ellipse">椭圆</option><option value="arrow">箭头</option></select>
+  <input id="color" type="color" value="#5fd39a" title="颜色">
+  <select id="width"><option value="2">细</option><option value="4" selected>中</option><option value="8">粗</option></select>
+  <div class="spacer"></div>
+  <button id="undo">撤销</button><button id="clear">清空</button><button id="save" class="primary">导出 PNG</button>
+</header>
+<main><canvas id="cv"></canvas></main>
+<footer>按住鼠标或触控拖动即可绘制；导出图片保存到应用数据目录的 Exports 文件夹。</footer>
+<script>
+(function(){
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+  let shapes=[],current=null,dpr=window.devicePixelRatio||1;
+  function resize(){
+    const r=cv.getBoundingClientRect(),old=shapes.slice();
+    cv.width=Math.max(1,Math.floor(r.width*dpr));cv.height=Math.max(1,Math.floor(r.height*dpr));
+    ctx.setTransform(dpr,0,0,dpr,0,0);redraw();
+  }
+  function redraw(){
+    ctx.clearRect(0,0,cv.width/dpr,cv.height/dpr);
+    ctx.strokeStyle='#5fd39a';ctx.lineWidth=1;ctx.strokeRect(8,8,cv.width/dpr-16,cv.height/dpr-16);
+    for(const s of shapes) draw(s);
+    if(current) draw(current);
+  }
+  function draw(s){
+    ctx.save();ctx.strokeStyle=s.color;ctx.lineWidth=s.width;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();
+    if(s.type==='line'||s.type==='arrow'){ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);
+      if(s.type==='arrow'){const a=Math.atan2(s.y2-s.y1,s.x2-s.x1),h=12;
+        ctx.lineTo(s.x2-h*Math.cos(a-.5),s.y2-h*Math.sin(a-.5));ctx.moveTo(s.x2,s.y2);
+        ctx.lineTo(s.x2-h*Math.cos(a+.5),s.y2-h*Math.sin(a+.5));}
+    } else if(s.type==='rect'){ctx.rect(Math.min(s.x1,s.x2),Math.min(s.y1,s.y2),Math.abs(s.x2-s.x1),Math.abs(s.y2-s.y1));}
+    else {const cx=(s.x1+s.x2)/2,cy=(s.y1+s.y2)/2;ctx.ellipse(cx,cy,Math.abs(s.x2-s.x1)/2,Math.abs(s.y2-s.y1)/2,0,0,Math.PI*2);}
+    ctx.stroke();ctx.restore();
+  }
+  function pos(e){const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);current={type:document.getElementById('shape').value,color:document.getElementById('color').value,width:+document.getElementById('width').value,x1:p.x,y1:p.y,x2:p.x,y2:p.y};});
+  cv.addEventListener('pointermove',e=>{if(!current)return;const p=pos(e);current.x2=p.x;current.y2=p.y;redraw();});
+  cv.addEventListener('pointerup',()=>{if(current){shapes.push(current);current=null;redraw();}});
+  document.getElementById('undo').onclick=()=>{shapes.pop();redraw();};
+  document.getElementById('clear').onclick=()=>{shapes=[];redraw();};
+  document.getElementById('save').onclick=()=>{
+    const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;
+    const c=out.getContext('2d');c.fillStyle='#101216';c.fillRect(0,0,out.width,out.height);c.drawImage(cv,0,0);
+    if(window.app3&&app3.savePng) app3.savePng(out.toDataURL('image/png'),'形状.png');
+    else if(window.chrome&&chrome.webview) chrome.webview.postMessage({type:'savePng',data:out.toDataURL('image/png'),name:'形状.png'});
+  };
+  window.addEventListener('resize',resize);resize();
+})();
+</script>
+</body>
+</html>

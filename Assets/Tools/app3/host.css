@@ -1,0 +1,58 @@
+/* App3 宿主主题：隐藏原白板排版，只保留工具自身的界面 */
+:root{
+  --paper:#171a20;
+  --paper-2:#15181d;
+  --paper-3:#20242b;
+  --text-1:#e8ecf1;
+  --text-2:#b7c0cb;
+  --text-3:#8b95a2;
+  --brand:#5fd39a;
+  --brand-50:rgba(95,211,154,.12);
+  --brand-line:rgba(95,211,154,.36);
+  --ink-0:#e8ecf1;
+  --ink-1:rgba(232,236,241,.86);
+  --ink-2:rgba(232,236,241,.64);
+  --ink-3:rgba(232,236,241,.44);
+}
+html,body,#app{width:100%!important;height:100%!important;margin:0!important;overflow:hidden!important;background:#101216!important;color:var(--text-1)!important}
+#bg-layer,#drawing-board,#eraser-cursor,#top-right,#bottom-toolbar,#bottom-left,#bottom-right,
+#submenu,#selection-bar,#ai-loading,#toast-container,#narrow-warning,#zoom-confirm,#big-time,
+#left-menu-panel,#tiles-layer,#timer-fab,#ai-aura,#present-layer,#modal-root>.modal-overlay:not(.tool-modal){display:none!important}
+#subject-layer,#timer-layer,#picker-layer,#bib-layer{padding:0!important;inset:0!important;background:transparent!important}
+.subject-card,.subject-card.narrow{
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  border-radius:14px!important;background:#16191e!important;color:var(--text-1)!important;
+  border:1px solid #2b3038!important;box-shadow:none!important;transform:none!important;
+}
+.subject-head{background:#1b1f25!important;border-bottom-color:#2b3038!important;padding:10px 14px!important}
+.subject-head h3{color:#eef2f6!important}
+.subject-head .s-sub{color:#9aa5b1!important}
+.subject-body{background:#12151a!important}
+.subject-pane,.subject-side{color:var(--text-1)!important}
+.subject-side{background:#191d23!important;border-left-color:#2b3038!important}
+.side-title{color:#dbe2ea!important}
+.s-x,#sj-insert{display:none!important}
+.s-btn{background:#232830!important;border-color:#363c46!important;color:#c9d2dc!important}
+.s-btn:hover{background:#2b313b!important;color:#fff!important}
+.modal-overlay{background:rgba(4,6,10,.72)!important}
+.modal{background:#191d23!important;color:#e6ebf1!important;border:1px solid #2b3038!important;box-shadow:none!important}
+.modal-title,.modal-head h3{color:#eef2f6!important}
+.modal-body{color:#cdd5de!important}
+input,textarea,select{color-scheme:dark}
+.picker-card,.timer-panel,.bib-card{background:#191d23!important;color:#e6ebf1!important;border-color:#2b3038!important}
+
+/*
+  以下元素在原主题里「硬编码白底 + 用 --text-1 等 token 作文字色」。
+  宿主把 token 覆盖成浅色后就会出现浅字白底/深字深底，此处逐个改为深色。
+  （诗词区 .poem-paper 用的是硬编码深色字配浅纸背景，自洽，不受影响）
+*/
+.py-cell{background:#232830!important;border-color:#363c46!important;color:#e8ecf1!important}
+.py-cell:hover{background:#2b313b!important;border-color:var(--brand-line)!important;color:#fff!important}
+.py-cell.hl{background:var(--brand)!important;border-color:var(--brand)!important;color:#101216!important}
+.py-comb .slot{background:#20242b!important;border-color:#3a414c!important;color:#e8ecf1!important}
+.py-comb .slot.out{background:var(--brand-50)!important;border-color:var(--brand)!important;color:var(--brand)!important}
+.bib-pop{background:#191d23!important;color:#e6ebf1!important;border:1px solid #2b3038!important}
+.timer-digits{color:#e8ecf1!important}
+.timer-seg button.on{background:#2b313b!important;color:var(--brand)!important}
+.integrity-title{color:#e8ecf1!important}
+.integrity-sub{color:#9aa5b1!important}

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- host.html 位于 app3/ 子目录，资源相对 Tools/ 根，故指定 base -->
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0F261E">
+<meta name="color-scheme" content="dark light">
+<title>ParkerEasiNote10 · 快捷白板</title>
+<link rel="icon" href="assets/img/logo.png">
+<!-- 全部依赖均已本地化，断网可运行 -->
+<link rel="stylesheet" href="vendor/fa/css/all.min.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/tools.css">
+<link rel="stylesheet" href="app3/host.css">
+</head>
+<body>
+<div id="app">
+    <div id="bg-layer" style="background-color:#0F261E;"></div>
+    <canvas id="drawing-board"></canvas>
+    <div id="eraser-cursor"></div>
+
+    <div id="top-right">
+        <span id="clock">--:--:--</span>
+        <span id="page-indicator">1/1</span>
+    </div>
+
+    <div id="bottom-toolbar" class="glass">
+        <div class="tool-indicator" id="tool-indicator"></div>
+        <button class="tool-btn active" id="tool-pen" data-tool="pen"><i class="fas fa-pen"></i><span>画笔</span></button>
+        <button class="tool-btn" id="tool-eraser" data-tool="eraser"><i class="fas fa-eraser"></i><span>橡皮</span></button>
+        <button class="tool-btn" id="tool-select" data-tool="select"><i class="fas fa-arrow-pointer"></i><span>选择</span></button>
+        <div class="tool-slots" id="tool-slots"></div>
+        <button class="tool-btn" id="tool-bib" style="display:none" title="板中板"><i class="fas fa-layer-group"></i><span>板中板</span></button>
+        <button class="tool-btn" id="tool-undo"><i class="fas fa-undo"></i><span>撤销</span></button>
+        <button class="tool-btn" id="tool-more" data-tool="more"><i class="fas fa-ellipsis-h"></i><span>更多</span></button>
+        <button class="tool-btn" id="tool-ai"><i class="fas fa-feather-alt"></i><span>AI总结</span></button>
+    </div>
+
+    <div id="bottom-left">
+        <button class="left-fab glass" id="btn-menu" title="菜单"><i class="fas fa-bars"></i></button>
+        <button class="left-fab glass" id="btn-annotate" title="桌面批注（Ctrl+Alt+A）"><i class="fas fa-pen-to-square"></i></button>
+        <button class="left-fab glass" id="btn-camera" title="视频展台"><i class="fas fa-camera"></i></button>
+        <button class="left-fab glass" id="btn-exit-file" style="display:none" title="返回白板"><i class="fas fa-arrow-left"></i></button>
+        <button class="left-fab glass" id="btn-freeze" title="冻结画面（可在上面批注）"><i class="fas fa-snowflake"></i></button>
+    </div>
+    <div id="left-menu-panel">
+        <button class="menu-item" data-m="about"><i class="fas fa-info-circle"></i>关于</button>
+        <button class="menu-item" data-m="load"><i class="fas fa-clock-rotate-left"></i>加载板书存档</button>
+        <button class="menu-item" data-m="export"><i class="fas fa-file-export"></i>导出图片</button>
+        <button class="menu-item" data-m="prep"><i class="fas fa-archive"></i><span id="menu-prep-label">返回备课</span></button>
+        <button class="menu-item" data-m="ppt"><i class="fas fa-folder-open"></i>打开文件</button>
+        <button class="menu-item hidden" id="menu-exit-ppt" data-m="exit-ppt"><i class="fas fa-arrow-left"></i>返回白板</button>
+        <button class="menu-item" data-m="settings"><i class="fas fa-cog"></i>设置</button>
+        <button class="menu-item menu-exit" data-m="exit-app"><span class="exit-x"><i class="fas fa-times"></i></span><span>关闭白板并退出程序</span></button>
+    </div>
+
+    <div id="bottom-right" class="glass">
+        <button class="page-btn" id="btn-add-page" title="加页"><i class="fas fa-plus"></i></button>
+        <button class="page-btn" id="btn-prev-page" title="上一页"><i class="fas fa-chevron-left"></i></button>
+        <button class="page-btn" id="btn-next-page" title="下一页"><i class="fas fa-chevron-right"></i></button>
+        <button class="page-btn" id="btn-catalog" title="目录"><i class="fas fa-list"></i></button>
+    </div>
+
+    <div id="submenu" class="glass"></div>
+
+    <div id="selection-bar">
+        <button class="sel-btn copy-btn" id="sel-copy"><i class="fas fa-copy"></i> 复制</button>
+        <button class="sel-btn ask-btn" id="sel-ask"><i class="fas fa-wand-magic-sparkles"></i> 问AI</button>
+        <button class="sel-btn del-btn" id="sel-delete"><i class="fas fa-trash"></i> 删除</button>
+        <button class="sel-btn cancel-btn" id="sel-cancel"><i class="fas fa-times"></i> 取消</button>
+    </div>
+
+    <div id="ai-loading">
+        <div class="ai-loader-spinner"></div>
+        <span>正在总结...</span>
+        <button class="ai-stop-btn" id="btn-stop-ai"><i class="fas fa-stop"></i></button>
+    </div>
+
+    <div id="toast-container"></div>
+    <div id="narrow-warning">
+        <div class="nw-line"><i class="fas fa-exclamation-triangle"></i><span>屏幕偏窄，建议横屏使用</span></div>
+        <button type="button" id="narrow-zoom">调缩放</button>
+    </div>
+
+    <div id="zoom-confirm">
+        <div class="zc-body">
+            <div class="zc-title">确定应用此缩放？</div>
+            <div class="zc-sub">将在 <b class="zc-sec">10</b>s 后恢复原缩放</div>
+        </div>
+        <div class="zc-actions">
+            <button class="zc-btn zc-back" id="zc-back">恢复</button>
+            <button class="zc-btn zc-ok" id="zc-ok">确定应用</button>
+        </div>
+    </div>
+
+    <div id="big-time">
+        <div id="big-time-content">
+            <div id="big-time-val">00:00:00</div>
+            <div id="big-time-date"></div>
+        </div>
+    </div>
+
+    <div class="drawer-overlay" id="drawer-overlay"></div>
+    <div class="drawer" id="drawer">
+        <div class="drawer-head"><span>目录</span><button class="drawer-close" id="drawer-close"><i class="fas fa-times"></i></button></div>
+        <div class="drawer-body" id="drawer-body"></div>
+    </div>
+
+    <div id="modal-root"></div>
+
+    <div id="ai-aura">
+        <div class="aura-wash"></div>
+        <div class="aura-edge"></div>
+        <div class="aura-burst"></div>
+    </div>
+
+    <div id="present-layer">
+        <div class="present-stage" id="present-stage"></div>
+        <div class="present-hud">
+            <button id="present-prev" title="上一页"><i class="fas fa-chevron-left"></i></button>
+            <span id="present-ind">1 / 1</span>
+            <button id="present-next" title="下一页"><i class="fas fa-chevron-right"></i></button>
+            <button id="present-exit" title="退出放映"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+
+    <!-- ===== 新增：Win8 磁贴面板 / 课堂工具 / 板中板 / 学科工具 挂载点 ===== -->
+    <div id="tiles-layer" aria-hidden="true"></div>
+    <div id="timer-fab" class="hidden"></div>
+    <div id="timer-layer" aria-hidden="true"></div>
+    <div id="bib-layer" aria-hidden="true"></div>
+    <div id="picker-layer" aria-hidden="true"></div>
+    <div id="subject-layer" aria-hidden="true"></div>
+
+    <!-- 只列真正能打开的类型，避免选到不支持的文件后才发现打不开 -->
+    <input type="file" id="file-image" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml,.pdf,.txt,.md" style="display:none">
+    <input type="file" id="file-ppt" accept=".pptx,.docx,.pdf,.zip,.pnbx,.course,.ppt,.doc" style="display:none">
+    <input type="file" id="file-any" accept=".pptx,.docx,.pdf,.zip,.pnbx,.course,.ppt,.doc,.txt,.md,.png,.jpg,.jpeg,.gif,.webp,.bmp,.svg" style="display:none">
+    <input type="file" id="file-prep-image" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml" style="display:none">
+</div>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script>
+/* PDF.js 的 worker 也要走本地，离线打开 PDF 才不会卡住 */
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js";
+</script>
+<script src="vendor/three.min.js"></script>
+<script>
+window.MathJax = { tex:{ inlineMath:[['$','$'],['\\(','\\)']] }, svg:{ fontCache:'none' }, startup:{ typeset:false } };
+</script>
+<script src="vendor/mathjax-tex-svg.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script src="js/features/ppt-ext.js"></script>
+<script src="js/features/icons.js"></script>
+<script src="js/features/tiles.js"></script>
+<script src="js/features/timer.js"></script>
+<script src="js/features/board-in-board.js"></script>
+<script src="js/features/picker.js"></script>
+<script src="js/features/ai-cfg.js"></script>
+<script src="js/features/about.js"></script>
+<script src="js/features/update.js"></script>
+<script src="js/features/integrity.js"></script>
+<script src="js/features/video-stage.js"></script>
+<script src="js/features/tts.js"></script>
+<script src="js/features/subject-core.js"></script>
+<script src="js/features/subjects-lang.js"></script>
+<script src="js/features/subjects-math.js"></script>
+<script src="js/features/subjects-sci.js"></script>
+<script src="js/features/subjects-dict.js"></script>
+<script src="js/features/mindmap.js"></script>
+<script src="js/features/piano.js"></script>
+<script src="js/features/keypad.js"></script>
+<script src="js/features/toolbar.js"></script>
+<script src="js/features/archive.js"></script>
+<script src="app3/host.js"></script>
+</body>
+</html>

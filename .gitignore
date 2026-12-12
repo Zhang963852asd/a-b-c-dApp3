@@ -1,0 +1,14 @@
+# Visual Studio / MSBuild
+.vs/
+x64/
+App3/
+Generated Files/
+packages/
+*.user
+*.suo
+*.VC.db
+*.opendb
+*.aps
+*.sdf
+*.log
+ipch/
