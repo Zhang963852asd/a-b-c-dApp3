@@ -1,9 +1,9 @@
 # Visual Studio / MSBuild
-.vs/
-x64/
-App3/
-Generated Files/
-packages/
+/.vs/
+/x64/
+/App3/
+/Generated Files/
+/packages/
 *.user
 *.suo
 *.VC.db
